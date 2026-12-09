@@ -4,20 +4,38 @@
 *{box-sizing:border-box}body{margin:0;background:#edf4ef;color:#183d35;font-family:system-ui,"Microsoft JhengHei",sans-serif;font-size:20px;line-height:1.55}main{max-width:530px;margin:auto;padding:22px 16px 32px}header{text-align:center;margin:8px 0 22px}h1{font-size:30px;margin:0;font-weight:800}header p{margin:4px 0;color:#49665e;font-size:18px}.card{background:white;border-radius:24px;padding:24px 18px;text-align:center;box-shadow:0 6px 24px #153b3110}h2{font-size:30px;margin:0}.department{font-size:20px;margin:5px 0 20px;color:#38584f}.status{background:#eef5f1;border-radius:12px;padding:8px 12px;font-size:18px;margin:12px 0}.status.warn{background:#fff1dd;color:#7a4019}hr{border:0;border-top:1px solid #dce7e0;margin:20px 0}.label{font-size:24px;font-weight:700;margin:0}.number{font-size:clamp(68px,24vw,116px);font-weight:850;line-height:1.2;color:#145a4d;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.unit{font-size:28px;margin-left:6px}.time{font-size:16px;color:#47645b;margin:14px 0 0}.entry+.entry{border-top:1px solid #dce7e0;margin-top:20px;padding-top:20px}button,a.official{width:100%;min-height:60px;border-radius:14px;font-size:23px;font-weight:750;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;cursor:pointer}button{border:0;background:#145a4d;color:white;margin-top:24px}button:disabled{opacity:.65;cursor:wait}a.official{margin-top:12px;color:#145a4d;border:2px solid #145a4d;text-decoration:none;font-size:19px}footer{text-align:center;color:#49665e;font-size:16px;margin-top:20px}a:focus-visible,button:focus-visible{outline:3px solid #e89b22;outline-offset:3px}
 </style></head><body><main><header><h1>♡ 媽媽看診</h1><p>左營海軍醫院</p></header><section class="card"><h2>劉開璽 醫師</h2><p class="department">心臟血管科</p><div id="status" class="status" role="status" aria-live="polite">正在取得資料…</div><hr><div id="entries" aria-live="polite"><p class="label">目前看診號碼</p><div class="number">—</div></div><p id="time" class="time"></p><button id="refresh" type="button">更新看診進度</button><a class="official" href="https://clinicno.ngh.com.tw/ClinicWeb/ClinicProgress.aspx" target="_blank" rel="noopener noreferrer">查看醫院官方叫號 ↗</a></section><footer>網頁開啟時每3分鐘自動更新<br>請依醫院報到規定及現場叫號為準</footer></main>
 <script>
-// 部署 Cloudflare Worker 後，只要修改下面這一行，填入完整網址。
+// 部署 Google Apps Script 後，只要修改下面這一行，填入 /exec 網址。
 const API_URL = '';
 const statusEl=document.getElementById('status'),entries=document.getElementById('entries'),timeEl=document.getElementById('time'),button=document.getElementById('refresh');
-let loading=false,lastAttempt=0;
+let loading=false,lastAttempt=0,sequence=0;
+function readGoogle(){
+ return new Promise((resolve,reject)=>{
+  const url=new URL(API_URL);
+  if(url.protocol!=='https:'||url.hostname!=='script.google.com'||!/^\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(url.pathname)){reject(new Error('請填入 Apps Script /exec 網址'));return;}
+  const callback='momClinic_'+Date.now()+'_'+(++sequence);
+  url.searchParams.set('callback',callback);
+  url.searchParams.set('_',Date.now().toString());
+  const script=document.createElement('script');
+  let settled=false;
+  function finish(err,data){if(settled)return;settled=true;clearTimeout(timer);script.remove();delete window[callback];err?reject(err):resolve(data);}
+  const timer=setTimeout(()=>finish(new Error('timeout')),25000);
+  window[callback]=data=>finish(null,data);
+  script.onerror=()=>finish(new Error('network'));
+  script.onload=()=>{if(!settled)finish(new Error('missing callback'));};
+  script.src=url.href; document.head.append(script);
+ });
+}
 function el(tag,cls,text){const x=document.createElement(tag);x.className=cls;x.textContent=text;return x;}
 function clearNumber(){entries.replaceChildren(el('p','label','目前看診號碼'),el('div','number','—'));timeEl.textContent='';}
 function notice(text,warn=false){statusEl.textContent=text;statusEl.className='status'+(warn?' warn':'');}
 async function update(){
  if(loading)return;
+ if(lastAttempt && Date.now()-lastAttempt<15000)return;
  if(!API_URL){clearNumber();notice('尚未設定資料連線，請先查看醫院官網。',true);return;}
  loading=true;lastAttempt=Date.now();button.disabled=true;button.textContent='更新中…';clearNumber();notice('正在取得最新叫號…');
  try{
-  const response=await fetch(API_URL,{cache:'no-store',signal:AbortSignal.timeout(18000)});const data=await response.json();
-  if(!response.ok||!['ok','not_listed'].includes(data.status)||!Array.isArray(data.clinics))throw Error('API error');
+  const data=await readGoogle();
+  if(!data||!['ok','not_listed'].includes(data.status)||!Array.isArray(data.clinics))throw Error('API error');
   const age=Date.now()-Date.parse(data.sourceTime.replace(' ','T')+'+08:00');
   if(!Number.isFinite(age)||age>600000||age< -120000)throw Error('stale');
   const clinics=data.clinics.filter(c=>c.doctor==='劉開璽'&&c.department.startsWith('心臟血管科'));

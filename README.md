@@ -1,15 +1,14 @@
-# 媽媽看診：劉開璽醫師
+# 媽媽看診｜GitHub Pages + Google Apps Script
 
-## 部署（GitHub Pages + Cloudflare Workers）
-1. 登入 https://dash.cloudflare.com/ ，進入 Workers & Pages → Create application → Create Worker / Hello World → Deploy。
-2. 打開 Worker 的 Edit code，將 `worker.js` 的全部內容貼入並 Deploy。開啟該 Worker 的 workers.dev 網址，成功時會看到 JSON（status=ok 或 not_listed）；如果是 error，代表目前無法確認醫院資料，請勿將它當作沒有門診。
-3. 編輯 `index.html` 內 `const API_URL = '';`，在引號內貼上 Worker 完整 HTTPS 網址，例如 `https://mom-clinic.你的子網域.workers.dev/api/clinic`（示例，請換成實際網址）。
-4. 把修改好的 index.html 上傳至公開 GitHub Repository 根目錄。Settings → Pages → Deploy from a branch → main / (root) → Save。
-5. 由 GitHub Pages 開啟網站，與醫院官方頁面比對醫師、診間、午別、號碼及資料時間。成功後再將網站加入媽媽手機主畫面。
+固定擷取左營海軍醫院「心臟血管科」及「劉開璽」的公開叫號，不讀個人病歷、身分證或 Google 帳戶資料。
 
-## 行為及限制
-- 依原始 HTML 的 GridView1 表格、Date1 時間和醫師／科別篩選，沒有硬編碼叫號或診間。只公開指定醫師的門診資料。
-- 每3分鐘自動更新（網頁在前景時）；可手動更新，Worker 對成功資料短暫快取60秒，以降低對醫院負擔。
-- 失敗、格式變更、來源時間超過10分鐘或時間異常時，不顯示舊號碼；不把「未列出」解讀成確定休診。
-- 未設定 API 時，頁面保留醫院官網入口。不需要病人姓名、病歷號或掛號號碼。
-- 已使用使用者儲存的 HTML 做解析測試；本環境無法連線醫院網域，也未部署 Cloudflare 或 GitHub Pages。實際連線須部署後驗證。醫院可能限制自動擷取，使用前請確認其網站規範；若不允許請停止使用自動擷取功能。
+1. 開啟 https://script.google.com/ → 新增專案，取名「媽媽看診」。
+2. 把 Code.gs 的完整內容貼到預設程式碼檔案，儲存。
+3. 函式下拉選 testConnection → 執行，依提示授權自己的程式（外部網址讀取權限）。檢查執行記錄。若醫院拒絕 Google 連線或回傳異常，先不要把網站當成即時叫號使用。
+4. 部署 → 新增部署 → 網頁應用程式。執行身分：我；誰可以存取：任何人（不是「任何擁有 Google 帳戶的人」）。若公司/學校帳戶限制公開，改用個人帳號。部署後複製以 /exec 結尾的網址。
+5. 無痕視窗打開 /exec 網址，應出現 JSON。status=ok 代表有符合資料；not_listed 代表有效表格沒有列出劉醫師；error 代表無法取得或資料過期。查看 sourceTime 是否為當下時間。若出現登入頁，檢查部署權限。
+6. 編輯 index.html：把 const API_URL = ''; 改成 const API_URL = '你的實際 /exec 網址'; 儲存，替換 GitHub Repository 根目錄的 index.html，Commit changes。不要將 Code.gs 當成 GitHub Pages 後端執行。
+7. GitHub Pages 部署完成後，以無痕視窗打開原本的網址測試。手機可加入主畫面。每3分鐘自動查詢（頁面可見時），手動更新最短間隔15秒，伺服器快取90秒。若來源超過10分鐘或無法取得，畫面清除號碼並提示查看官網。
+8. 修改 Code.gs 後須重新部署版本：部署 → 管理部署 → 編輯 → 新版本 → 部署，原 /exec 網址通常可保留。
+
+注意：官方存檔解析已測試，Google 至醫院的實際連線與匿名部署仍需要你完成測試。無門診時若官網未提供正常表格，程式會顯示無法查詢，不猜測是否休診。資料以醫院現場為準。不要將任何個資加入公開專案。Google Apps Script 有用量限制；本程式使用快取與固定來源，仍可能因公開存取或服務限制而失敗。
