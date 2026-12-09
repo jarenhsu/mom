@@ -5,7 +5,7 @@
 </style></head><body><main><header><h1>♡ 媽媽看診</h1><p>左營海軍醫院</p></header><section class="card"><h2>劉開璽 醫師</h2><p class="department">心臟血管科</p><div id="status" class="status" role="status" aria-live="polite">正在取得資料…</div><hr><div id="entries" aria-live="polite"><p class="label">目前看診號碼</p><div class="number">—</div></div><p id="time" class="time"></p><button id="refresh" type="button">更新看診進度</button><a class="official" href="https://clinicno.ngh.com.tw/ClinicWeb/ClinicProgress.aspx" target="_blank" rel="noopener noreferrer">查看醫院官方叫號 ↗</a></section><footer>網頁開啟時每3分鐘自動更新<br>請依醫院報到規定及現場叫號為準</footer></main>
 <script>
 // 部署 Google Apps Script 後，只要修改下面這一行，填入 /exec 網址。
-const API_URL = '';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzfHHGkAcbZVzeMq2XzmDEG7iJvwABeHEX5ThsxRieujYl49zK4dbs6OzdjxiMdLjPh/exec';
 const statusEl=document.getElementById('status'),entries=document.getElementById('entries'),timeEl=document.getElementById('time'),button=document.getElementById('refresh');
 let loading=false,lastAttempt=0,sequence=0;
 function readGoogle(){
